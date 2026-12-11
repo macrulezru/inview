@@ -27,7 +27,8 @@ Part of the [inview](https://github.com/macrulezru/inview) monorepo.
 You're already on Nuxt and want the Vue composables wired up with zero manual setup — auto-imports, and one place to configure defaults instead of passing the same options at every call site.
 
 - **Passing `threshold: 0.25` to every single `useElementVisibility()` call gets old** — Set `defaultThreshold`/`defaultRootMargin` once in `nuxt.config.ts` and every call that doesn't override them picks up your project's defaults automatically.
-- **You'd rather not remember to import a composable in every component** — Auto-imports mean `useScroll()`/`useElementVisibility()`/etc. are just available, the same way Nuxt's own built-ins are.
+- **You'd rather not remember to import a composable in every component** — Auto-imports mean `useScroll()`/`useElementVisibility()`/`useElementsViewport()`/etc. are just available, the same way Nuxt's own built-ins are.
+- **A parent owns a `v-for` map of scene-node refs and needs `viewportProgress` for each** — `useElementsViewport(sceneNodeRefs)` is auto-imported; see the Vue package README for the `Record<string, HTMLElement>` pattern. Do not call `useElementViewport` inside the parent loop.
 - **A team member reaches for `<ClientOnly>` out of habit** — There's nothing to wrap. Every composable already renders a static SSR snapshot and picks up live state after hydration on its own.
 
 ---

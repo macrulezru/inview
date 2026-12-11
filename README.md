@@ -28,7 +28,7 @@ either way.
 - **Visibility tracking** — reactive `IntersectionObserver`-backed visibility with enter/leave edge detection and a `once` mode; observers are pooled by `(root, rootMargin, threshold)` (compared **by value**, so an inline array literal still reuses the pool), so many elements with the same options share one native observer. `once`/`onEnter`/`onLeave` update live when they change (a ref in Vue, a new value on re-render in React) without losing the pooled subscription; `threshold`/`rootMargin`/`root` changing is a real re-subscribe either way, since pool membership is keyed on them
 - **A reveal controller for markup you don't control element-by-element** — `createRevealController()` scans the DOM for a selector (a class, a `data-*` attribute, or both), toggles a class/attribute on each match as it enters the viewport, and picks up elements added later (an async-rendered list) automatically via `MutationObserver` — no per-element composable/hook call needed. Built-in stagger delay (skipped automatically under `prefers-reduced-motion`), per-element overrides via `data-reveal-*` attributes.
 - **`v-reveal` directive and `<InView>` component (Vue), `<InView>` and `<InviewProvider>` (React)** — the same reveal behavior at the single-element level, for when a `v-for`/mapped item needs its own `onEnter`/reactive `isVisible` instead of one page-wide controller.
-- **Element viewport position** — an element's bounding rect, how far it's traveled through the viewport (`viewportProgress`, 0..1), and its distance from the viewport's center; pass `root` to measure against a scroll container instead of the window, for elements inside `overflow: auto` (dashboards, modals)
+- **Element viewport position** — an element's bounding rect, how far it's traveled through the viewport (`viewportProgress`, 0..1), and its distance from the viewport's center; pass `root` to measure against a scroll container instead of the window, for elements inside `overflow: auto` (dashboards, modals). Vue's `useElementsViewport()` tracks a whole `v-for` map or array of refs in one `setup()` call — one `createElementTracker` per live node, on the same shared rAF loop
 - **A parallax layer primitive** — turns `viewportProgress` into a CSS transform with a configurable speed, axis, edge clamping, and easing, and disables itself under `prefers-reduced-motion` automatically
 - **A stagger delay utility** — `staggerDelay(index, { step, max, mode })` for grid/list reveal effects, instead of hand-rolling the delay math at every call site; `mode: 'cycle'` wraps back to 0 past `max` for a repeating wave instead of flattening
 - **Scroll-to-element and scrollspy** — `scrollToElement()`/`useScrollTo()` for a smooth scroll to an element with a px offset (clearing a sticky header, say), and `createScrollSpy()`/`useScrollSpy()` for nav-highlighting which section is currently active, both built on the same pooled primitives as everything else here
@@ -45,6 +45,7 @@ Reveal-on-scroll effects, parallax, a reading-progress indicator — a common en
 - **Every component wires up its own scroll listener** — Ten components reacting to scroll means ten `addEventListener("scroll")` calls and ten recalculations per frame. Scroll state instead flows through one shared rAF loop — any number of subscribers, but only one real listener per distinct set of options.
 - **A feed of hundreds of cards, each revealing itself at its own moment** — Watching each one with its own `IntersectionObserver` means hundreds of instances on a single page. Cards that share the same tracking options share one observer instead of spawning one each.
 - **~100 `.reveal` elements across a page, some rendered by a `v-for` after an async fetch** — A single `useElementVisibility()` call is built for one already-known element in `setup()`, not a list that grows after the fact. `createRevealController()` scans for a selector once, toggles a class as each match enters the viewport, and picks up elements added later on its own — no wrapper component per list item.
+- **A parent owns a map of scene-node refs and needs `viewportProgress` for each** — `useElementViewport()` is one element per call, and composables cannot run inside a parent `v-for`. Vue's `useElementsViewport(sceneNodeRefs)` is the batch path: keyed results, trackers added and removed with the list.
 - **A Nuxt page renders on the server, where there's no window** — A composable that just throws or returns garbage on the server is a common source of hydration warnings. Every engine and composable is SSR-safe out of the box.
 - **The same tracking logic is needed in both a Vue app and a React app** — A design system, or a project mid-migration where some screens are Vue and some are React. The hooks mirror the composables 1:1 because both are built on the same framework-agnostic core underneath.
 
@@ -190,6 +191,37 @@ For per-item control (a different `onEnter`, or just not wanting one page-wide c
 ```
 
 `v-reveal="{ once: true, threshold: 0.3, onEnter: (info) => track(item.id) }"` for per-item options straight off the loop variable.
+
+#### Viewport progress for a `v-for` scene graph (Vue)
+
+`useElementsViewport(sceneNodeRefs)` is the batch path — one call in `setup()`, results keyed like the ref map, trackers created and destroyed as nodes appear and leave. Do not call `useElementViewport` inside the parent loop.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useElementsViewport } from '@macrulez/inview-vue'
+
+const nodes = [{ id: 'hero' }, { id: 'mid' }, { id: 'footer' }]
+const sceneNodeRefs = ref<Record<string, HTMLElement>>({})
+
+function setSceneNodeRef(id: string, el: Element | null) {
+  if (el instanceof HTMLElement) sceneNodeRefs.value[id] = el
+  else delete sceneNodeRefs.value[id]
+}
+
+const viewports = useElementsViewport(sceneNodeRefs)
+</script>
+
+<template>
+  <section
+    v-for="node in nodes"
+    :key="node.id"
+    :ref="(el) => setSceneNodeRef(node.id, el)"
+  >
+    {{ viewports[node.id]?.viewportProgress }}
+  </section>
+</template>
+```
 
 #### Two layers, two speeds
 

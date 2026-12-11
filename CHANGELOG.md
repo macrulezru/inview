@@ -6,7 +6,7 @@ one of them — so there's one changelog, not one per package.
 
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.3.1] - 2026-12-11
 
 ### Added
 
