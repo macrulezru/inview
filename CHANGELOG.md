@@ -6,6 +6,15 @@ one of them — so there's one changelog, not one per package.
 
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Vue**
+  - `useElementsViewport(targets, options?)` — batch viewport-position tracking for a reactive `Record`/`Map`/`Array` of elements (a parent-owned `v-for` `:ref` map). Returns per-id `{ rect, viewportProgress, distanceFromCenter }` snapshots keyed like the input, creates one `createElementTracker` per live node on the shared rAF loop, and destroys trackers on remove/unmount.
+- **Nuxt**
+  - `useElementsViewport` added to the module's auto-import list.
+
 ## [0.3.0] - 2026-09-26
 
 Development plan: [docs/0.3.0.md](docs/0.3.0.md).

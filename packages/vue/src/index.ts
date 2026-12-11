@@ -5,7 +5,13 @@ export { useElementVisibility } from './useElementVisibility'
 export type { UseElementVisibilityOptions, UseElementVisibilityReturn } from './useElementVisibility'
 
 export { useElementViewport } from './useElementViewport'
-export type { UseElementViewportReturn } from './useElementViewport'
+export type { UseElementViewportOptions, UseElementViewportReturn } from './useElementViewport'
+
+export { useElementsViewport } from './useElementsViewport'
+export type {
+  UseElementsViewportOptions,
+  UseElementsViewportSnapshot,
+} from './useElementsViewport'
 
 export { useParallaxLayer } from './useParallaxLayer'
 export type { UseParallaxLayerOptions, UseParallaxLayerReturn } from './useParallaxLayer'

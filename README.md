@@ -16,7 +16,7 @@ either way.
 | Package | Description |
 | --- | --- |
 | [`@macrulez/inview-core`](packages/core) | Framework-agnostic engine — no Vue, no React, just `subscribe`/`unsubscribe` functions any adapter can wrap. |
-| [`@macrulez/inview-vue`](packages/vue) | Vue 3 composables (`useScroll`, `useElementVisibility`, `useElementViewport`, `useParallaxLayer`), a `v-reveal` directive, and an `<InView>` renderless component — plus every core export, re-exported. |
+| [`@macrulez/inview-vue`](packages/vue) | Vue 3 composables (`useScroll`, `useElementVisibility`, `useElementViewport`, `useElementsViewport`, `useParallaxLayer`), a `v-reveal` directive, and an `<InView>` renderless component — plus every core export, re-exported. |
 | [`@macrulez/inview-nuxt`](packages/nuxt) | Nuxt module wrapping the Vue package — auto-imports (composables **and** the core engines), `v-reveal` registered globally, SSR-safe defaults from `nuxt.config.ts`. |
 | [`@macrulez/inview-react`](packages/react) | React hooks on `useSyncExternalStore`, mirroring the Vue adapter's API 1:1 — including an `<InView>` render-prop component, an `<InviewProvider>` for app-level defaults, and a `useReveal` hook for `v-reveal`-style class/attribute toggling. |
 
