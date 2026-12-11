@@ -22,6 +22,7 @@ for a live example (scroll HUD, reveal animations, parallax layers).
 - **`useScroll()`** — reactive scroll state (position, direction, progress, velocity, `isScrolling`) for the window or a scrollable element
 - **`useElementVisibility()`** — reactive `IntersectionObserver`-backed visibility, with enter/leave edge detection and a `once` mode; elements sharing the same options reuse a single observer
 - **`useElementViewport()`** — an element's rect, `viewportProgress` (0..1 through the viewport, or a scroll container via `root`), and distance from its center
+- **`useElementsViewport()`** — the same snapshot per id for a reactive `Record`/`Map`/`Array` of elements (a `v-for` scene graph), creating and destroying one tracker per live node on the shared rAF loop
 - **`useParallaxLayer()`** — a ready-made "layer with its own scroll speed" primitive built on `useElementViewport`, disabling itself automatically under `prefers-reduced-motion`
 - **`v-reveal` directive** — toggles a class/attribute on an element as it enters the viewport, working inside `v-for` out of the box (a directive is DOM-level, not bound to `setup()` the way a composable is)
 - **`<InView>` renderless component** — same idea as `v-reveal`, but exposes the reactive `isVisible`/`ratio` back into the template via a scoped slot, for when a `v-for` item needs the value itself (e.g. to lazily mount a heavy child)
@@ -43,6 +44,7 @@ The three engines in `@macrulez/inview-core` with Vue's own reactivity wired on 
 - **A hero section needs a background that moves slower than the foreground** — `useParallaxLayer()` turns scroll position into a ready CSS `transform`, at whatever relative `speed` you pick per layer.
 - **The same visibility options get passed to every observed element on the page** — `setViewportDefaults()` sets the fallback once, instead of repeating `{ threshold: 0.2, rootMargin: '-10%' }` at every call site.
 - **A `v-for` list needs a reveal effect, especially one rendered after an async fetch** — `useElementVisibility()` is one composable per known element, called in `setup()` — it can't run inside a loop over data that arrives later. `v-reveal` is a directive, so it works directly on each `v-for` item with no wrapper component.
+- **A parent owns a map of scene-node refs and needs `viewportProgress` for each** — `useElementsViewport(sceneNodeRefs)` is the batch path: one call in `setup()`, keyed results, trackers added and removed with the `v-for`. Do not call `useElementViewport` inside the parent loop.
 - **The whole page just needs "class=reveal → animate in", without per-element JS** — `createRevealController()` (re-exported from `@macrulez/inview-core`, see its README) scans for a selector once and keeps watching for new matches — a single call instead of a composable or directive per element.
 
 ---
@@ -128,6 +130,54 @@ const { viewportProgress } = useElementViewport(el, { root: scrollContainer })
 ```
 
 `rect` stays the element's plain, window-relative `getBoundingClientRect()` regardless of `root`.
+
+For a `v-for` list of nodes, use `useElementsViewport` below — composables run once in `setup()`, so `useElementViewport` cannot be called per iteration in the parent.
+
+#### `useElementsViewport(targets, options?)`
+
+Batch `useElementViewport`: one `createElementTracker` per live node, all sharing the package rAF loop. `targets` is a ref, getter, or value — a `Record`/`Map` of elements (the usual parent-owned `v-for` `:ref` map) or an array. The returned ref is keyed like the input (a record of `{ rect, viewportProgress, distanceFromCenter }` snapshots, or an array with holes for `null` slots). Trackers are created and destroyed as keys appear and disappear, and all of them on unmount.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useElementsViewport } from '@macrulez/inview-vue'
+
+const nodes = [
+  { id: 'hero' },
+  { id: 'mid' },
+  { id: 'footer' },
+]
+
+const sceneNodeRefs = ref<Record<string, HTMLElement>>({})
+
+function setSceneNodeRef(id: string, el: Element | null) {
+  if (el instanceof HTMLElement) sceneNodeRefs.value[id] = el
+  else delete sceneNodeRefs.value[id]
+}
+
+const viewports = useElementsViewport(sceneNodeRefs)
+</script>
+
+<template>
+  <section
+    v-for="node in nodes"
+    :key="node.id"
+    :ref="(el) => setSceneNodeRef(node.id, el)"
+  >
+    {{ viewports[node.id]?.viewportProgress }}
+  </section>
+</template>
+```
+
+An array of elements (Vue's `v-for` template-ref array, or `useTemplateRef` in 3.5+) is keyed by index:
+
+```ts
+const sections = useTemplateRef('sections')
+const viewports = useElementsViewport(sections)
+// viewports.value[i]?.viewportProgress
+```
+
+`options.root` is the same scroll-container override as `useElementViewport`.
 
 #### `useParallaxLayer(target, options)`
 

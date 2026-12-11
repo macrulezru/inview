@@ -50,6 +50,7 @@ describe('@macrulez/inview-nuxt module', () => {
         'useScroll',
         'useElementVisibility',
         'useElementViewport',
+        'useElementsViewport',
         'useParallaxLayer',
         'useRevealController',
         'usePrefersReducedMotion',

@@ -14,6 +14,7 @@ const COMPOSABLES = [
   'useScroll',
   'useElementVisibility',
   'useElementViewport',
+  'useElementsViewport',
   'useParallaxLayer',
   'useRevealController',
   'usePrefersReducedMotion',
